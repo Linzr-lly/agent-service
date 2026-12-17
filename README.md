@@ -124,7 +124,7 @@ flowchart TB
 - **多 Agent 编排**：基于 LangGraph 的状态图与子图状态隔离
 - **完整业务工作流**：理赔（要素抽取 + 条款检索 + 指引生成）、人工转接（工单 + 优先级）、意图兜底（连续失败自动转人工）
 - **混合检索 RAG**：父块存 PostgreSQL，子块存 Milvus，BM25 + 语义重排
-- **流式对话**：SSE 输出
+- **流式对话**：SSE 输出正文分片 + 5 类自定义事件（进度卡片、工单、条款引用）
 - **JWT 鉴权**：Argon2 密码哈希 + Bearer Token，用户身份从令牌 `sub` 声明获取
 - **冷启动解耦**：RAG 组件懒加载，import 阶段不连接 Ollama / Milvus、不建 LLM，便于单测与冷启动
 - **分层架构**：`router / service / repository / schema / model` 职责分离
@@ -255,7 +255,10 @@ curl -N -X POST http://127.0.0.1:8001/api/v1/chat \
 
 ### SSE 自定义事件
 
-节点通过统一事件出口（`app/agents/events.py`）向前端推送结构化数据，非流式上下文自动降级：
+节点通过统一事件出口（`app/agents/events.py`）发出形如 `{"type": ..., "data": ...}` 的 custom 流事件；
+`ChatService.chat_stream` 在主事件流中按序转发为 SSE 帧：`event=<type>`、`data=<data 的 JSON>`。
+白名单由 `app/modules/chat/sse_events.py` 集中维护，与前端 `src/api.ts` 的 `KNOWN_EVENTS` 一一对应，
+未登记事件不会推送到公网流；非流式上下文（普通 `ainvoke` / 单测）自动降级跳过：
 
 | 事件 type | 说明 |
 |-----------|------|
@@ -267,6 +270,6 @@ curl -N -X POST http://127.0.0.1:8001/api/v1/chat \
 
 ## 已知限制
 
-- RAG 的 `astream_events` 事件结构需在实际运行环境验证
+- 自定义事件转发按 LangGraph v3 协议事件（`method` / `params.data`）实现，已用桩执行 + 前端真实代码桥接验证；仍建议在装好依赖的环境按六步流程做一次真实端到端冒烟
 - 完整链路依赖 MinerU token 与 Ollama 嵌入模型；离线模式（`--parents-only`）可先验证切分逻辑
 - 理赔要素抽取依赖 LLM 结构化输出；未识别到产品ID时跳过条款检索，生成通用指引
