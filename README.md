@@ -270,6 +270,6 @@ curl -N -X POST http://127.0.0.1:8001/api/v1/chat \
 
 ## 已知限制
 
-- 自定义事件转发按 LangGraph v3 协议事件（`method` / `params.data`）实现，已用桩执行 + 前端真实代码桥接验证；仍建议在装好依赖的环境按六步流程做一次真实端到端冒烟
+- 自定义事件转发已按 LangGraph v3 协议在真实依赖下实测（`e2e_smoke.py` 25/25），含子图事件透传；完整服务启动仍需 PG / Milvus / Ollama 外部服务
 - 完整链路依赖 MinerU token 与 Ollama 嵌入模型；离线模式（`--parents-only`）可先验证切分逻辑
 - 理赔要素抽取依赖 LLM 结构化输出；未识别到产品ID时跳过条款检索，生成通用指引

@@ -69,7 +69,9 @@ class ChatService:
                     )
                     continue
                 event_name, data = frame
-                yield ServerSentEvent(data=data, event=event_name)
+                # 用 raw_data：data 已是预序列化 JSON，若传给 data= 会被 FastAPI
+                # 路由层再次 json.dumps 造成双重编码，前端只能解一层拿到字符串而非对象。
+                yield ServerSentEvent(raw_data=data, event=event_name)
 
         # 2.6.返回结束标识
         yield ServerSentEvent(data="[DONE]", event="done")
