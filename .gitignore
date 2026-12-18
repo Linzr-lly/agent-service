@@ -10,6 +10,11 @@ __pycache__/
 .venv/
 venv/
 
+# ===== 本地测试数据库（联调产生）=====
+*.db
+*.db-journal
+*.sqlite3
+
 # ===== 工具缓存 =====
 .pytest_cache/
 .ipynb_checkpoints/

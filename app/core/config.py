@@ -20,6 +20,12 @@ class AppSettings(EnvSettings):
     port: int = Field(alias="APP_PORT", default=8001)
     # 安全：默认关闭 DEBUG，避免生产环境暴露堆栈与调试信息
     debug: bool = Field(alias="APP_DEBUG", default=False, description="是否开启FastAPI的DEBUG模式，生产环境必须关闭")
+    # 允许跨域提交报价摘要的静态站点来源（逗号分隔）；生产收紧为真实域名
+    cors_origins: str = Field(
+        alias="CORS_ORIGINS",
+        default="http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8899",
+        description="允许跨域的静态站点来源，逗号分隔",
+    )
 
 class DatabaseSettings(EnvSettings):
     """数据库相关设置"""

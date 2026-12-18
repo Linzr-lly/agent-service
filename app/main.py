@@ -9,10 +9,12 @@ from app.infra.database import check_database, close_database
 from app.modules.chat_thread.router import router as chat_thread_router
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 import sys
 from app.core.exceptions import ApplicationError#获取日志对象
 from app.agents.insurance_advisor import init_insurance_agent
 from app.modules.chat.router import router as chat_router
+from app.modules.quote.router import router as quote_router
 from app.agents.orchestrator import init_orchestrator_agent
 
 
@@ -55,6 +57,17 @@ app.include_router(auth_router)
 app.include_router(chat_router)
 
 app.include_router(chat_thread_router)
+
+app.include_router(quote_router)
+
+# 静态报价站跨域提交：只放行白名单来源，不携带凭据
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in settings.app.cors_origins.split(",") if o.strip()],
+    allow_credentials=False,
+    allow_methods=["POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 

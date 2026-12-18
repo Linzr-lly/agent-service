@@ -274,6 +274,28 @@ curl -N -X POST http://127.0.0.1:8001/api/v1/chat \
 - 完整链路依赖 MinerU token 与 Ollama 嵌入模型；离线模式（`--parents-only`）可先验证切分逻辑
 - 理赔要素抽取依赖 LLM 结构化输出；未识别到产品ID时跳过条款检索，生成通用指引
 
+## 报价摘要提交接口（匿名）
+
+供静态报价站提交摘要，无需登录态（静态站无用户体系）：
+
+```http
+POST /api/v1/quote-submissions
+Content-Type: application/json
+
+{
+  "coverage_type": "home",          // home | auto | life
+  "zip_code": "97201",              // 演示用，1–32 字符
+  "language": "zh",                 // en | zh
+  "answers": { "propertyType": "Single-family home" },  // 稳定标识，≤30 项
+  "summary_text": "按当前语言生成的纯文本摘要（≤8000 字符）"
+}
+```
+
+返回 `201` + `{ reference, coverage_type, created_at, message }`（`reference` 形如 `QS-xxx-xxxx`）。
+数据存入 `quote_submissions` 表（见 `schema.sql`）。**不收集姓名/邮箱/电话/出生日期/健康/VIN/支付信息**，`extra=forbid` 拒绝夹带字段；非法枚举、注入式邮编、超长摘要均返回 `422`；同 IP 每分钟最多 10 次，超出返回 `429`。
+跨域来源由 `CORS_ORIGINS` 配置（默认放行本地 5173/8899），生产改为真实域名。
+回归：`uv run python tests/e2e_quote_submit.py`（真实 SQLAlchemy 写入 + httpx，19/19）。
+
 ## 升级后回归
 
 LangGraph 的 v3 事件流协议标记为实验性。升级 `langgraph` / `fastapi` 后，跑一次冒烟确认事件链路未被破坏：

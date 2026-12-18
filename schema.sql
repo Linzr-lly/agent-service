@@ -14,7 +14,8 @@
 --      chat_threads   -> app/modules/chat_thread/models.py
 --      parent_chunks  -> app/rag/models.py
 --   3. 刻意不建外键约束，与 ORM 模型保持一致（模型中未声明 ForeignKey）。
---   4. 全部使用 IF NOT EXISTS，可重复执行。
+--   4. quote_submissions -> app/modules/quote/models.py（匿名报价摘要提交）
+--   5. 全部使用 IF NOT EXISTS，可重复执行。
 -- ============================================================
 
 -- ---------- 用户表 ----------
@@ -68,3 +69,17 @@ CREATE TABLE IF NOT EXISTS parent_chunks (
 );
 -- delete_by_product_id 按 product_id 删除，建索引
 CREATE INDEX IF NOT EXISTS ix_parent_chunks_product_id ON parent_chunks (product_id);
+
+-- ---------- 匿名报价摘要提交表 ----------
+-- 只存演示用结构化答案与文本摘要，不收集姓名/邮箱/电话/出生日期/健康/VIN/支付信息
+CREATE TABLE IF NOT EXISTS quote_submissions (
+    id            UUID            PRIMARY KEY,
+    reference     VARCHAR(32)     NOT NULL,
+    coverage_type VARCHAR(16)     NOT NULL,
+    zip_code      VARCHAR(32)     NOT NULL,
+    language      VARCHAR(8)      NOT NULL DEFAULT 'en',
+    answer_json   JSONB           NOT NULL DEFAULT '{}',
+    summary_text  TEXT            NOT NULL,
+    created_at    TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_quote_submissions_reference ON quote_submissions (reference);
