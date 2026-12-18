@@ -270,6 +270,17 @@ curl -N -X POST http://127.0.0.1:8001/api/v1/chat \
 
 ## 已知限制
 
-- 自定义事件转发已按 LangGraph v3 协议在真实依赖下实测（`e2e_smoke.py` 25/25），含子图事件透传；完整服务启动仍需 PG / Milvus / Ollama 外部服务
+- 自定义事件转发已按 LangGraph v3 协议在真实依赖下实测（`tests/e2e_smoke.py` 25/25），含子图事件透传；完整服务启动仍需 PG / Milvus / Ollama 外部服务
 - 完整链路依赖 MinerU token 与 Ollama 嵌入模型；离线模式（`--parents-only`）可先验证切分逻辑
 - 理赔要素抽取依赖 LLM 结构化输出；未识别到产品ID时跳过条款检索，生成通用指引
+
+## 升级后回归
+
+LangGraph 的 v3 事件流协议标记为实验性。升级 `langgraph` / `fastapi` 后，跑一次冒烟确认事件链路未被破坏：
+
+```bash
+uv sync                              # 更新依赖
+uv run python tests/e2e_smoke.py     # 25 项断言，全 PASS 即兼容
+```
+
+脚本会打印依赖版本与基线对比；若版本漂移且用例全过，把 `tests/e2e_smoke.py` 里的 `BASELINE` 更新为新版本并提交。详见 `tests/README.md`。
